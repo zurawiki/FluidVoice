@@ -80,6 +80,8 @@ struct FeedbackClient {
     var session: URLSession = .shared
 
     func send(_ submission: FeedbackSubmission) async throws {
+        // Offline build: never send feedback.
+        throw Failure.disabled
         guard submission.isValid else { throw Failure.invalid }
         guard let url = URL(string: "https://altic.dev/api/fluid/feedback") else { throw Failure.invalid }
         var request = URLRequest(url: url, timeoutInterval: 30)
@@ -110,7 +112,7 @@ struct FeedbackClient {
     private struct Receipt: Decodable { let message: String }
 
     enum Failure: LocalizedError {
-        case invalid, rateLimited, rejected, server, connection, unconfirmed
+        case invalid, rateLimited, rejected, server, connection, unconfirmed, disabled
 
         var errorDescription: String? {
             switch self {
@@ -120,6 +122,7 @@ struct FeedbackClient {
             case .server: "Feedback is temporarily unavailable. Please try again later. Your draft is still here."
             case .connection: "Delivery couldn’t be confirmed. Check your connection before retrying; your message may already have arrived. Your draft is still here."
             case .unconfirmed: "We couldn’t confirm delivery. Your draft is still here; please try again later."
+            case .disabled: "Feedback is disabled in this offline build. Your draft is still here."
             }
         }
     }

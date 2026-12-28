@@ -71,8 +71,8 @@ class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDele
         DictationAccessibilityPreparation.shared.start()
         _ = TranscriptionHistoryStore.shared
         #if arch(arm64)
+        // Offline build: no model feed fetch at launch. User-initiated downloads still refresh it.
         Task {
-            await CompactSpeechModelReleaseCatalog.shared.refreshIfNeeded()
             SpeechModelInstallationSnapshot.shared.refresh()
         }
         #endif

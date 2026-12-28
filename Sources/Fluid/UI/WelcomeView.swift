@@ -341,13 +341,8 @@ struct OnboardingFlowView: View {
             self.recommendationMemoryBytes = hardware.memoryBytes
         }
         .onAppear {
+            // Offline build: no model feed fetch when onboarding opens.
             self.installations.refresh()
-            Task {
-                let catalog = CompactSpeechModelReleaseCatalog.shared
-                let revision = catalog.revision
-                await catalog.refreshIfNeeded()
-                if catalog.revision != revision { self.installations.refresh() }
-            }
             self.isOnboardingFlowVisible = true
             self.syncOnboardingSelectionFromSettings()
             self.playLandingWelcomeSoundIfNeeded()

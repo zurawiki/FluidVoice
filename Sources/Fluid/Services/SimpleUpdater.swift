@@ -19,6 +19,7 @@ enum SimpleUpdateError: Error, LocalizedError {
     case installedAppChanged
     case rollbackUnavailable
     case rollbackRestoreFailed
+    case updatesDisabled
 
     var errorDescription: String? {
         switch self {
@@ -38,6 +39,7 @@ enum SimpleUpdateError: Error, LocalizedError {
         case .installedAppChanged: return "The installed app changed. Restart FluidVoice before trying the update again."
         case .rollbackUnavailable: return "No rollback backup is available."
         case .rollbackRestoreFailed: return "Failed to restore a previous version."
+        case .updatesDisabled: return "Updates are disabled in this offline build. Rebuild from source to update."
         }
     }
 }
@@ -427,10 +429,8 @@ final class SimpleUpdater: ObservableObject {
         return (latestVersion > current, latestTag)
     }
 
-    func checkForUpdatesAutomatically() {
-        guard self.updateDefaults.object(forKey: SettingsStore.UpdateKeys.autoUpdateCheckEnabled) as? Bool ?? true else { return }
-        self.startUpdateCheck(explicit: false)
-    }
+    /// Offline build: never check automatically.
+    func checkForUpdatesAutomatically() {}
 
     func checkForUpdatesManually() {
         self.startUpdateCheck(explicit: true)
@@ -690,6 +690,8 @@ final class SimpleUpdater: ObservableObject {
     }
 
     private func installReleaseArchive(_ release: GHRelease, repo: String) async throws {
+        // Offline build: never download or install a release over this build.
+        throw SimpleUpdateError.updatesDisabled
         let rawVersion = release.tag_name.hasPrefix("v") ? String(release.tag_name.dropFirst()) : release.tag_name
         guard let asset = self.releaseArchiveAsset(release, repo: repo) else { throw SimpleUpdateError.noAsset }
 
@@ -812,6 +814,8 @@ final class SimpleUpdater: ObservableObject {
     }
 
     private func fetchReleases(owner: String, repo: String) async throws -> [GHRelease] {
+        // Offline build: manual checks, release notes and installs all start here.
+        throw SimpleUpdateError.updatesDisabled
         guard let releasesURL = URL(string: "https://api.github.com/repos/\(owner)/\(repo)/releases") else {
             throw SimpleUpdateError.invalidURL
         }

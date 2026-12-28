@@ -113,7 +113,7 @@ struct SpeechModelPicker<Back: View>: View {
         }
         .onAppear {
             if self.preview != nil { self.viewModel.providerFilter = .all }
-            self.viewModel.refreshCatalog()
+            // Offline build: no model feed fetch when the picker opens.
         }
         .task(id: self.memoryBytes) {
             let active = self.settings.selectedSpeechModel

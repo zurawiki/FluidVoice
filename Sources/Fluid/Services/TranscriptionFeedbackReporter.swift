@@ -12,6 +12,7 @@ enum TranscriptionFeedbackReporter {
         case invalidURL
         case invalidResponse
         case httpError(Int)
+        case disabled
 
         var errorDescription: String? {
             switch self {
@@ -21,6 +22,8 @@ enum TranscriptionFeedbackReporter {
                 return "Invalid report response."
             case let .httpError(statusCode):
                 return "Report failed with HTTP \(statusCode)."
+            case .disabled:
+                return "Reports are disabled in this offline build."
             }
         }
     }
@@ -28,6 +31,8 @@ enum TranscriptionFeedbackReporter {
     private static let endpoint = "https://altic.dev/api/fluid/examples"
 
     static func submit(_ payload: Payload) async throws {
+        // Offline build: never send transcripts.
+        throw ReporterError.disabled
         guard let url = URL(string: self.endpoint) else {
             throw ReporterError.invalidURL
         }
