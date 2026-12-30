@@ -380,9 +380,6 @@ struct MeetingTranscriptionView: View {
                 .help("FluidMeet settings")
                 .accessibilityHint("Change the saved recording application, microphone, and meeting defaults")
         }
-        .onFluidPagePresented {
-            MeetingDiarizationModelStore.shared.prepareInBackground()
-        }
         .task { await self.refreshPageData() }
         .task(id: self.requestedRoute) {
             guard let requestedRoute = self.requestedRoute else { return }
