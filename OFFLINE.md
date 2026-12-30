@@ -12,6 +12,8 @@ Dictation uses **Cohere v2**, a 2B-parameter speech model that runs on Apple Sil
 | Update checks and installs disabled | An upstream release can't replace your build |
 | No model-feed refresh at launch or when the model pages open; no diarization download when the Meeting tab opens | No background network traffic |
 | Cohere v2 is the default and the first recommendation for the 14 languages it covers | Rated the most accurate of the app's models (by the app and on public ASR leaderboards) |
+| Text pasted into other apps stays out of Universal Clipboard | Dictation doesn't sync to your other Apple devices |
+| Cohere v2 runs one silent warm-up inference while it loads at launch | The ~6 s first-inference cost is paid at launch, not on your first dictation |
 | `scripts/offline-setup.sh` | Builds, signs, installs and configures everything from the command line |
 
 The full diff is small: `git diff upstream/main...offline`. Remaining network calls happen only when you act:
@@ -40,7 +42,9 @@ The script:
 2. Uses your "Apple Development" certificate if you have one; otherwise creates "FluidVoice Local Signing".
 3. Builds the Release app with the exact package versions in `Package.resolved`, then signs and verifies it.
 4. Installs it to `~/Applications/FluidVoice.app` (set `FLUIDVOICE_INSTALL_DIR` to change).
-5. Sets preferences: analytics off, Local API off, Cohere v2 selected, onboarding done.
+5. Sets preferences: analytics off, Local API off, debug logging off, Cohere v2 selected, onboarding done.
+   If you haven't chosen otherwise in Settings, it also turns off transcript history (kept in a plain SQLite file)
+   and FluidMeet with its meeting detection (which reads browser URLs), and fixes Cohere v2 to your language instead of auto-detect.
 6. Downloads Cohere v2 once (1.5 GB) from `models.fluidvoice.com` and checks its exact size and SHA-256 against the
    values pinned in the source before installing it. After this the app never needs the network.
 

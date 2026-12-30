@@ -173,11 +173,39 @@ final class CohereV2Provider: TranscriptionProvider, IncrementalStreamingPreview
             self.setLoadedEngineIsMetal(false)
         }
         self.setActiveStreamState(sampleCount: 0, language: nil)
+        await self.warmUp(manager)
+        try Task.checkCancellation()
         self.isReady = true
         DebugLogger.shared.info(
             "CohereV2Provider: ready for \(self.descriptor.modelID) on \(engine) in \(String(format: "%.2f", Date().timeIntervalSince(startedAt)))s",
             source: "CohereV2Provider"
         )
+    }
+
+    /// Offline fork: the first inference after a load took ~6 s (vs ~0.3 s after), and hotkey presses during it
+    /// were dropped. Paying that cost on one second of silence here moves it into launch-time model loading.
+    private func warmUp(_ manager: CohereV2AsrManager) async {
+        let silence = [Float](repeating: 0, count: 16_000)
+        let language = self.currentLanguageCode()
+        let startedAt = Date()
+        do {
+            if self.usesGPUDuringTranscription {
+                _ = try await DictationGPUCoordinator.shared.withExclusiveASR(isFinal: false) {
+                    try await manager.transcribeWindow(samples: silence, language: language, timed: false)
+                }
+            } else {
+                _ = try await manager.transcribeWindow(samples: silence, language: language, timed: false)
+            }
+            DebugLogger.shared.info(
+                "CohereV2Provider: warm-up inference took \(String(format: "%.2f", Date().timeIntervalSince(startedAt)))s",
+                source: "CohereV2Provider"
+            )
+        } catch {
+            DebugLogger.shared.warning(
+                "CohereV2Provider: warm-up inference failed, first dictation may be slow: \(error.localizedDescription)",
+                source: "CohereV2Provider"
+            )
+        }
     }
 
     func transcribe(_ samples: [Float]) async throws -> ASRTranscriptionResult {

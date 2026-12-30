@@ -189,6 +189,22 @@ write_preferences() {
     defaults write "${BUNDLE_ID}" OnboardingCompleted -bool true
     defaults read "${BUNDLE_ID}" OnboardingSelectedLanguageID >/dev/null 2>&1 \
         || defaults write "${BUNDLE_ID}" OnboardingSelectedLanguageID -string en
+    # Debug logging only adds prompt traces, but nothing here needs them.
+    defaults write "${BUNDLE_ID}" EnableDebugLogs -bool false
+    # Privacy defaults; written only when unset so choices made in Settings survive reruns.
+    # History keeps transcripts in a plain SQLite file; meeting auto-detect reads browser URLs.
+    local key language
+    for key in SaveTranscriptionHistory FluidMeetEnabled MeetingAutoDetectEnabled MeetingAutoDetectBrowserEnabled; do
+        defaults read "${BUNDLE_ID}" "${key}" >/dev/null 2>&1 || defaults write "${BUNDLE_ID}" "${key}" -bool false
+    done
+    # A fixed language skips Cohere v2's language detection, which can misfire on short or jargon-heavy clips.
+    language="$(defaults read "${BUNDLE_ID}" OnboardingSelectedLanguageID)"
+    case "${language}" in
+        ar|de|el|en|es|fr|it|ja|ko|nl|pl|pt|vi|zh)
+            defaults read "${BUNDLE_ID}" SelectedCohereV2Language >/dev/null 2>&1 \
+                || defaults write "${BUNDLE_ID}" SelectedCohereV2Language -string "${language}"
+            ;;
+    esac
 }
 
 # Reads one field of the Cohere v2 Core ML descriptor ("static let standard") from the catalog source.

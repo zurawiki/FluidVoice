@@ -304,7 +304,9 @@ final class SystemPasteboardManager: PasteboardManaging {
         }
 
         ClipboardAudit.record("temporary_begin", pasteboard: self.pasteboard, detail: "session=\(sessionID)")
-        let clearedChangeCount = self.pasteboard.clearContents()
+        // Offline fork: .currentHostOnly keeps dictated text out of Universal Clipboard (other Apple devices).
+        // The transient/concealed markers above are only honored by clipboard managers, not by Handoff.
+        let clearedChangeCount = self.pasteboard.prepareForNewContents(with: .currentHostOnly)
         self.temporaryWrite = (sessionID, clearedChangeCount)
         self.temporaryTextProvider = (sessionID, provider)
         let didWrite = self.pasteboard.writeObjects([item])
