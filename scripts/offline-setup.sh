@@ -202,6 +202,9 @@ write_preferences() {
     for key in SaveTranscriptionHistory FluidMeetEnabled MeetingAutoDetectEnabled MeetingAutoDetectBrowserEnabled; do
         defaults read "${BUNDLE_ID}" "${key}" >/dev/null 2>&1 || defaults write "${BUNDLE_ID}" "${key}" -bool false
     done
+    # Pause whatever is playing (e.g. a YouTube video) while you dictate, so it can't leak into the text.
+    defaults read "${BUNDLE_ID}" PauseMediaDuringTranscription >/dev/null 2>&1 \
+        || defaults write "${BUNDLE_ID}" PauseMediaDuringTranscription -bool true
     # A fixed language skips Cohere v2's language detection, which can misfire on short or jargon-heavy clips.
     language="$(defaults read "${BUNDLE_ID}" OnboardingSelectedLanguageID)"
     case "${language}" in

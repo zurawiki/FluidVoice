@@ -53,6 +53,7 @@ final nonisolated class DebugLogger: @unchecked Sendable {
         let observer = Self.observerLock.withLock { Self.logObserver }
         observer?(message, level, source, pipelineID)
         #endif
+        guard FileLogger.isEnabled else { return }
         self.queue.async {
             self.write(message, level: level, source: source, pipelineID: pipelineID)
         }
@@ -65,7 +66,7 @@ final nonisolated class DebugLogger: @unchecked Sendable {
         source: String = "App",
         _ message: @escaping @Sendable () -> String
     ) {
-        guard level != .debug || Self.diagnosticsEnabled else { return }
+        guard level != .debug || Self.diagnosticsEnabled, FileLogger.isEnabled else { return }
         let pipelineID = Self.pipelineID
         self.queue.async {
             self.write(message(), level: level, source: source, pipelineID: pipelineID)

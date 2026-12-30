@@ -5,6 +5,17 @@ import Foundation
 final nonisolated class FileLogger: @unchecked Sendable {
     static let shared = FileLogger()
 
+    /// Offline fork: Release builds write no log file unless turned on with
+    /// `defaults write com.FluidApp.app FileLoggingEnabled -bool true` (read once at launch).
+    /// Even without dictated text, the log records which apps you dictate into and when.
+    static let isEnabled: Bool = {
+        #if DEBUG
+        UserDefaults.standard.object(forKey: "FileLoggingEnabled") as? Bool ?? true
+        #else
+        UserDefaults.standard.bool(forKey: "FileLoggingEnabled")
+        #endif
+    }()
+
     private let queue = DispatchQueue(label: "file.logger.queue", qos: .utility)
     private let fileManager = FileManager.default
     private let logDirectory: URL
@@ -31,6 +42,7 @@ final nonisolated class FileLogger: @unchecked Sendable {
         self.legacyLogFileURL = self.logDirectory.appendingPathComponent("fluid.log", isDirectory: false)
         self.legacyBackupLogURL = self.logDirectory.appendingPathComponent("fluid.log.1", isDirectory: false)
 
+        guard Self.isEnabled else { return }
         self.queue.sync {
             self.createLogDirectoryIfNeeded()
             self.migrateLegacyLogFilesIfNeeded()
@@ -42,6 +54,7 @@ final nonisolated class FileLogger: @unchecked Sendable {
     }
 
     func append(line: String) {
+        guard Self.isEnabled else { return }
         self.queue.async { [weak self] in
             guard let self = self else { return }
             self.appendUnlocked(line: line)
@@ -49,6 +62,7 @@ final nonisolated class FileLogger: @unchecked Sendable {
     }
 
     func appendSync(line: String) {
+        guard Self.isEnabled else { return }
         self.queue.sync {
             self.appendUnlocked(line: line)
         }
