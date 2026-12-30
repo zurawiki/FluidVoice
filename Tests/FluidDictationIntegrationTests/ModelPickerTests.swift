@@ -171,17 +171,18 @@ final class ModelPickerTests: XCTestCase {
         XCTAssertTrue(SettingsStore.SpeechModel.cohereTranscribeSixBit.canRemoveDownloadedFiles)
     }
 
+    /// Offline fork: Cohere v2 is recommended for the languages it covers (upstream: Qwen for ja, Pro/Mini for en).
     func testSpeechListPutsTheRecommendationFirstAndListsEachModelOnce() {
         let all = SettingsStore.SpeechModel.allCases
         let japanese = SpeechModelPickerContent(languageID: "ja", memoryBytes: 16 * self.gib, availableModels: all)
-        XCTAssertEqual(japanese.recommended, .qwen3Asr17B)
-        XCTAssertEqual(japanese.models.first, .qwen3Asr17B)
+        XCTAssertEqual(japanese.recommended, .cohereV2)
+        XCTAssertEqual(japanese.models.first, .cohereV2)
         XCTAssertTrue(japanese.models.contains(.fluidParakeetPro))
         XCTAssertEqual(japanese.models.count, Set(japanese.models).count)
         let english = SpeechModelPickerContent(languageID: "en", memoryBytes: 16 * self.gib, availableModels: all)
-        XCTAssertEqual(english.models.first, .fluidParakeetPro)
+        XCTAssertEqual(english.models.first, .cohereV2)
         XCTAssertEqual(Set(english.models), Set(japanese.models))
-        XCTAssertEqual(SpeechModelPickerContent(languageID: "en", memoryBytes: 8 * self.gib, availableModels: all).recommended, .fluidParakeetMini)
+        XCTAssertEqual(SpeechModelPickerContent(languageID: "en", memoryBytes: 8 * self.gib, availableModels: all).recommended, .cohereV2)
     }
 
     func testLanguageMenuOffersOnlyChoicesTheSelectedModelCanApply() async {

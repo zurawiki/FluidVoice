@@ -249,6 +249,22 @@ final class DashboardRecommendationTests: XCTestCase {
         }
     }
 
+    /// Offline fork: Cohere v2 leads where it covers the language, and never displaces a model for one it lacks.
+    func testSpeechRecommendationPrefersCohereV2WhereItCoversTheLanguage() {
+        let gib: UInt64 = 1024 * 1024 * 1024
+        let all: [SettingsStore.SpeechModel] = [.cohereV2, .fluidParakeetPro, .fluidParakeetMini, .qwen3Asr17B, .whisperLargeTurbo]
+        func pick(_ language: String, _ memory: UInt64, _ available: [SettingsStore.SpeechModel] = all) -> SettingsStore.SpeechModel? {
+            DashboardModelRecommendationPolicy.speechModel(memoryBytes: memory, language: language, available: available)
+        }
+        for language in ["en", "de", "ja", "zh"] {
+            XCTAssertEqual(pick(language, 8 * gib), .cohereV2, language)
+        }
+        XCTAssertEqual(pick("sv", 32 * gib), .fluidParakeetPro)
+        XCTAssertEqual(pick("tr", 32 * gib), .whisperLargeTurbo)
+        XCTAssertEqual(pick("zh", 32 * gib, [.fluidParakeetPro, .qwen3Asr17B]), .qwen3Asr17B)
+        XCTAssertNil(pick("en", 4 * gib))
+    }
+
     func testFeaturedCohereRequiresCompatibleMacLanguageAndUsableFiles() {
         let memory = UInt64(SettingsStore.SpeechModel.cohereV2.requiredMemoryGB * 1_073_741_824)
         func eligible(_ ram: UInt64, _ language: String?, _ models: [SettingsStore.SpeechModel]) -> Bool {

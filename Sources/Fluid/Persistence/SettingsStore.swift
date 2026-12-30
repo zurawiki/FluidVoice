@@ -5794,7 +5794,7 @@ final class SettingsStore: ObservableObject {
 
         /// Default model for the current architecture
         static var defaultModel: SpeechModel {
-            CPUArchitecture.isAppleSilicon ? .parakeetTDT : .whisperBase
+            CPUArchitecture.isAppleSilicon ? .cohereV2 : .whisperBase
         }
 
         // MARK: - UI Card Metadata

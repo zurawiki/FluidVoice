@@ -31,9 +31,10 @@ struct DashboardModelRecommendation: Identifiable, Equatable {
 enum DashboardModelRecommendationPolicy {
     /// Pro's languages use Pro or Mini by memory. Other languages use Qwen, or Whisper Large Turbo where a
     /// Mac FLEURS comparison showed Whisper clearly ahead or Qwen lacks the language. Below 8 GB nothing is recommended.
+    /// Offline fork: Cohere v2 goes in front wherever it covers the language.
     static func speechModel(memoryBytes: UInt64, language: String?, available: [SettingsStore.SpeechModel]) -> SettingsStore.SpeechModel? {
         guard let language else { return nil }
-        let candidates: [SettingsStore.SpeechModel]
+        var candidates: [SettingsStore.SpeechModel]
         if VoiceEngineLanguageCatalog.parakeetV3LanguageIDs.contains(language) {
             candidates = [.fluidParakeetPro, .fluidParakeetMini]
         } else if VoiceEngineLanguageCatalog.qwenLanguageIDs.contains(language), !self.whisperPreferredLanguageIDs.contains(language) {
@@ -42,6 +43,9 @@ enum DashboardModelRecommendationPolicy {
             candidates = [.whisperLargeTurbo]
         } else {
             return nil
+        }
+        if SettingsStore.CohereV2Language(rawValue: language).map({ $0 != .auto }) == true {
+            candidates.insert(.cohereV2, at: 0)
         }
         return candidates.first { model in
             guard let minimum = self.minimumMemoryGB(for: model), available.contains(model) else { return false }
@@ -85,7 +89,7 @@ enum DashboardModelRecommendationPolicy {
     static func minimumMemoryGB(for model: SettingsStore.SpeechModel) -> Int? {
         switch model {
         case .fluidParakeetPro: 16
-        case .fluidParakeetMini, .qwen3Asr17B, .whisperLargeTurbo: 8
+        case .cohereV2, .fluidParakeetMini, .qwen3Asr17B, .whisperLargeTurbo: 8
         default: nil
         }
     }
