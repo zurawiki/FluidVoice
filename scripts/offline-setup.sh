@@ -13,8 +13,10 @@
 #      A stable identity keeps Microphone/Accessibility grants across rebuilds.
 #   3. Build the Release app with the pinned package versions, re-seal CTranscribe and re-sign.
 #   4. Install to ~/Applications/FluidVoice.app (override with FLUIDVOICE_INSTALL_DIR).
-#   5. Write preferences: analytics off, Local API off, Cohere v2 selected, onboarding done.
-#      On first run, settings from the Debug build (com.FluidApp.app.debug) are imported.
+#   5. Write preferences: analytics off, Local API off, debug logging off, Cohere v2 selected,
+#      onboarding done. Unless already set: transcript history and FluidMeet/meeting detection off,
+#      Cohere v2 fixed to the onboarding language. On first run, settings from the Debug build
+#      (com.FluidApp.app.debug) are imported.
 #   6. Pre-install the Cohere v2 Core ML model with the app's own checks (pinned host, exact size,
 #      SHA-256, single top-level folder, revision marker), so the app never needs the network.
 #
