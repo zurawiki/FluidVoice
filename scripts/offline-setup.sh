@@ -174,6 +174,9 @@ install_app() {
     rm -rf "${INSTALLED_APP}"
     ditto "${BUILT_APP}" "${INSTALLED_APP}"
     codesign --verify --deep --strict "${INSTALLED_APP}"
+    # Otherwise Launch Services may start the build copy for this bundle ID, outside any LuLu rule for the installed path.
+    "/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister" \
+        -u "${BUILT_APP}" >/dev/null 2>&1 || true
 }
 
 write_preferences() {
